@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>⚙️ 用车抽奖 · 管理后台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0b0e1a;--card:#141829;--card2:#1c2140;--accent:#4f7cff;--accent2:#00e5a0;--gold:#f5c842;--danger:#ff4757;--text:#eef;--text2:#8892b0;--radius:14px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;padding:12px;padding-bottom:80px}
+.header{text-align:center;padding:12px 0 6px}
+.header h1{font-size:22px;background:linear-gradient(135deg,#4f7cff,#00e5a0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header .sub{color:var(--text2);font-size:13px}
+.tabs{display:flex;gap:0;margin:10px 0;border-radius:12px;overflow:hidden;background:var(--card)}
+.tab{flex:1;padding:10px;text-align:center;font-size:14px;font-weight:600;cursor:pointer;color:var(--text2);border:none;background:transparent;transition:all .2s}
+.tab.active{color:#fff;background:linear-gradient(135deg,#4f7cff,#3a63d0)}
+.tab .badge{display:inline-block;margin-left:4px;font-size:11px;background:rgba(255,255,255,.15);padding:1px 7px;border-radius:10px;font-weight:400}
+.panel{display:none}.panel.show{display:block}
+.section{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.section h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.section h3 .badge{margin-left:auto;font-size:12px;font-weight:400;color:var(--text2)}
+.stats{display:flex;gap:8px;margin-bottom:10px}
+.stat-card{flex:1;background:var(--card2);border-radius:10px;padding:8px;text-align:center}
+.stat-card .num{font-size:20px;font-weight:700}
+.stat-card .num.gold{color:var(--gold)}
+.stat-card .num.green{color:var(--accent2)}
+.stat-card .num.blue{color:var(--accent)}
+.stat-card .label{font-size:11px;color:var(--text2);margin-top:2px}
+.prob-editor{display:flex;flex-direction:column;gap:10px}
+.prob-item{background:rgba(255,255,255,.03);border-radius:10px;padding:12px;border-left:4px solid var(--accent)}
+.prob-item .p-header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.prob-item .p-header .dot{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.prob-item .p-header .name{flex:1;font-size:14px;font-weight:600}
+.prob-item .p-header .pct{font-size:14px;font-weight:700;color:var(--accent2);min-width:48px;text-align:right}
+.prob-item .p-header .del{width:24px;height:24px;border-radius:50%;border:none;background:rgba(255,71,87,.15);color:var(--danger);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.prob-item .slider-row{display:flex;align-items:center;gap:8px}
+.prob-item input[type=range]{flex:1;-webkit-appearance:none;height:6px;border-radius:3px;background:rgba(255,255,255,.15);outline:none}
+.prob-item input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--accent2);cursor:pointer;box-shadow:0 0 8px rgba(0,229,160,.4)}
+.prob-item .bar-visual{margin-top:6px;height:20px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.05)}
+.prob-item .bar-visual .fill{height:100%;border-radius:4px;transition:width .3s}
+.preset-bar{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.preset-btn{padding:4px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:transparent;color:var(--text2);font-size:11px;cursor:pointer;transition:all .2s}
+.preset-btn:active{background:rgba(79,124,255,.15);border-color:var(--accent);color:var(--accent)}
+.add-row{display:flex;gap:6px}
+.add-row input{flex:1;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:var(--text);font-size:13px;outline:none}
+.add-row input:focus{border-color:var(--accent)}
+.add-row input::placeholder{color:#555}
+.add-btn{padding:8px 14px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.total-prob{background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.2);border-radius:8px;padding:8px 12px;text-align:center;font-size:13px;margin-top:8px}
+.total-prob .ok{color:var(--accent2);font-weight:700}
+.pcard{display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,255,255,.03);border-radius:8px;border-left:3px solid var(--accent)}
+.pcard.drawed{border-left-color:var(--accent2);opacity:.6}
+.pcard .avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#4f7cff,#3a63d0);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.pcard.drawed .avatar{background:linear-gradient(135deg,#00e5a0,#00c48a)}
+.pcard .info{flex:1;min-width:0}
+.pcard .info .name{font-size:13px;font-weight:600}
+.pcard .info .meta{font-size:11px;color:var(--text2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .info .prize-win{font-size:11px;color:var(--gold);margin-top:1px}
+.pcard .status{font-size:10px;padding:2px 7px;border-radius:8px;white-space:nowrap}
+.pcard .status.done{background:rgba(0,229,160,.15);color:var(--accent2)}
+.participant-list,.result-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto}
+.result-item{display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(245,200,66,.06);border-radius:8px;border:1px solid rgba(245,200,66,.15)}
+.result-item .idx{font-size:18px;width:28px;text-align:center}
+.result-item .info{flex:1}
+.result-item .info .name{font-size:13px;font-weight:600;color:var(--gold)}
+.result-item .info .meta{font-size:11px;color:var(--text2);margin-top:1px}
+.result-item .prize-tag{font-size:11px;padding:2px 8px;border-radius:8px;background:rgba(245,200,66,.15);color:var(--gold)}
+.result-item .time{font-size:10px;color:var(--text2)}
+.empty-hint{color:var(--text2);font-size:13px;text-align:center;padding:16px 0}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+.admin-actions .btn{flex:1;min-width:80px;padding:10px}
+.btn{padding:11px;border-radius:10px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s;width:100%}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,#4f7cff,#3a63d0);color:#fff}
+.btn-danger{background:linear-gradient(135deg,#ff4757,#d63031);color:#fff}
+.btn-outline{background:transparent;border:1px solid rgba(255,255,255,.15);color:var(--text)}
+.btn-sm{padding:7px 14px;width:auto;font-size:12px}
+.toast-container{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:200}
+.toast{padding:8px 18px;border-radius:8px;font-size:13px;animation:toastIn .3s;background:var(--card2);box-shadow:0 4px 20px rgba(0,0,0,.4)}
+.toast.success{border-left:3px solid var(--accent2)}
+.toast.error{border-left:3px solid var(--danger)}
+.refresh-note{font-size:10px;color:var(--text2);text-align:center;margin:4px 0}
+@media(max-width:400px){body{padding:8px}.stats{flex-wrap:wrap}.stat-card{min-width:60px}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⚙️ 用车抽奖 · 管理后台</h1>
+  <div class="sub">云端版 · 所有数据实时同步</div>
+</div>
+
+<div class="stats" id="statsRow">
+  <div class="stat-card"><div class="num blue" id="statTotal">-</div><div class="label">总报名</div></div>
+  <div class="stat-card"><div class="num green" id="statWaiting">-</div><div class="label">未抽奖</div></div>
+  <div class="stat-card"><div class="num gold" id="statDone">-</div><div class="label">已抽奖</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="wheel">🎯 奖项概率</button>
+  <button class="tab" data-tab="pool">📋 参与者</button>
+  <button class="tab" data-tab="results">🏆 结果</button>
+</div>
+
+<!-- 奖项概率 -->
+<div class="panel show" id="panelWheel">
+  <div class="section">
+    <h3>🎡 设置转盘奖项与概率</h3>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:10px">拖动滑块调整权重，保存后立即生效</p>
+    <div class="prob-editor" id="probEditor"><div class="empty-hint">加载中…</div></div>
+    <div class="add-row" style="margin-top:10px">
+      <input id="addProbInput" placeholder="添加奖项…" maxlength="12" />
+      <button class="add-btn" id="addProbBtn">添加</button>
+    </div>
+    <div class="preset-bar">
+      <button class="preset-btn" data-preset="default">默认奖池</button>
+      <button class="preset-btn" data-preset="uneven">差异化概率</button>
+      <button class="preset-btn" data-preset="gift">礼品抽奖</button>
+      <button class="preset-btn" data-preset="clear">清空</button>
+    </div>
+    <div class="total-prob">总概率：<span class="ok" id="totalProbNum">100%</span></div>
+    <button class="btn btn-primary" id="savePrizeBtn" style="margin-top:10px">💾 保存奖项设置</button>
+  </div>
+  <div class="section">
+    <h3>📖 说明</h3>
+    <p style="font-size:12px;color:var(--text2);line-height:1.8">
+      奖项设置保存在服务器，参与者在转盘上看到的奖项和你这里设置的一致。<br>
+      权重越高，转盘上对应的扇形越大，中奖概率也越高。<br>
+      设置好后点击「保存奖项设置」按钮立即生效。
+    </p>
+  </div>
+</div>
+
+<!-- 参与者 -->
+<div class="panel" id="panelPool">
+  <div class="section">
+    <h3>👥 参与者 <span class="badge" id="poolCount">-</span></h3>
+    <div class="admin-actions" style="margin-bottom:10px">
+      <button class="btn btn-sm btn-outline" id="exportBtn" style="flex:1">📤 导出 CSV</button>
+      <button class="btn btn-sm btn-danger" id="clearAllBtn" style="flex:1">🗑️ 清空全部</button>
+    </div>
+    <div class="refresh-note">🔄 数据每 5 秒自动刷新</div>
+    <div class="participant-list" id="poolList"><div class="empty-hint">暂无参与者</div></div>
+  </div>
+</div>
+
+<!-- 结果 -->
+<div class="panel" id="panelResults">
+  <div class="section">
+    <h3>🏆 抽奖结果 <span class="badge" id="resultCount">-</span></h3>
+    <div class="result-list" id="resultList"><div class="empty-hint">暂无结果</div></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const API_BASE = '';
+const ADMIN_TOKEN = 'admin2024';
+const headers = { 'Content-Type': 'application/json', 'x-admin-token': ADMIN_TOKEN };
+let probItems = [];
+const COLORS = ['#e94560','#4ecdc4','#f5a623','#45b7d1','#96ceb4','#dda0dd','#ff6b6b','#6c5ce7','#fdcb6e','#00b894','#e17055','#0984e3','#a29bfe','#55efc4','#fd79a8','#636e72'];
+
+// ========== 奖项 ==========
+async function loadPrizes(){
+  try{
+    const r=await fetch(API_BASE+'/api/prizes');
+    probItems=await r.json();
+    if(!probItems||probItems.length===0) probItems=[{name:'🏆 一等奖',weight:5},{name:'🥈 二等奖',weight:10},{name:'🥉 三等奖',weight:20},{name:'🎁 幸运奖',weight:30},{name:'😅 谢谢参与',weight:35}];
+  }catch(e){probItems=[{name:'🏆 一等奖',weight:5},{name:'🥈 二等奖',weight:10},{name:'🥉 三等奖',weight:20},{name:'🎁 幸运奖',weight:30},{name:'😅 谢谢参与',weight:35}]}
+  renderProbEditor();
+}
+
+function renderProbEditor(){
+  const el=document.getElementById('probEditor');
+  const total=probItems.reduce((s,i)=>s+i.weight,0);
+  if(probItems.length===0){
+    el.innerHTML='<div class="empty-hint">暂无奖项</div>';
+    document.getElementById('totalProbNum').textContent='0%';document.getElementById('totalProbNum').className='no';return;
+  }
+  el.innerHTML=probItems.map((item,i)=>{
+    const pct=total>0?Math.round(item.weight/total*100):0;
+    return `<div class="prob-item" style="border-left-color:${COLORS[i%COLORS.length]}"><div class="p-header"><span class="dot" style="background:${COLORS[i%COLORS.length]}"></span><span class="name">${item.name}</span><span class="pct">${pct}%</span><button class="del" data-idx="${i}">✕</button></div><div class="slider-row"><span style="font-size:11px;color:var(--text2);min-width:30px">权重</span><input type="range" min="1" max="100" value="${item.weight}" data-idx="${i}" class="prob-slider" /><span style="font-size:12px;color:var(--text2);min-width:28px;text-align:right">${item.weight}</span></div><div class="bar-visual"><div class="fill" style="width:${pct}%;background:${COLORS[i%COLORS.length]}"></div></div></div>`;
+  }).join('');
+  document.getElementById('totalProbNum').textContent='100%';document.getElementById('totalProbNum').className='ok';
+  el.querySelectorAll('.del').forEach(btn=>{btn.addEventListener('click',()=>{probItems.splice(parseInt(btn.dataset.idx),1);renderProbEditor()})});
+  el.querySelectorAll('.prob-slider').forEach(slider=>{slider.addEventListener('input',()=>{const idx=parseInt(slider.dataset.idx);probItems[idx].weight=parseInt(slider.value);renderProbEditor()})});
+}
+
+async function savePrizes(){
+  if(probItems.length===0) return toast('请至少添加一项','error');
+  try{
+    const r=await fetch(API_BASE+'/api/prizes',{method:'POST',headers,body:JSON.stringify({prizes:probItems})});
+    const res=await r.json();
+    if(res.success){toast('✅ 奖项已保存','success')}else{toast(res.error||'保存失败','error')}
+  }catch(e){toast('网络错误','error')}
+}
+
+// ========== 参与者 & 统计 ==========
+async function loadAdminData(){
+  try{
+    const [pr,wr,st]=await Promise.all([
+      fetch(API_BASE+'/api/participants',{headers}).then(r=>r.json()),
+      fetch(API_BASE+'/api/winners',{headers}).then(r=>r.json()),
+      fetch(API_BASE+'/api/stats',{headers}).then(r=>r.json()),
+    ]);
+    if(pr.error) return;
+    const wt=pr.filter(p=>!p.drawed);
+    const dn=pr.filter(p=>p.drawed);
+    document.getElementById('statTotal').textContent=st.total;
+    document.getElementById('statWaiting').textContent=st.waiting;
+    document.getElementById('statDone').textContent=st.done;
+    document.getElementById('poolCount').textContent=pr.length+' 人';
+    
+    const pEl=document.getElementById('poolList');
+    if(pr.length===0){pEl.innerHTML='<div class="empty-hint">暂无参与者</div>'}
+    else{
+      let html='';
+      if(wt.length>0){html+='<div style="font-size:12px;color:var(--text2);margin-bottom:4px">⏳ 未抽奖</div>'+wt.map(p=>`<div class="pcard"><div class="avatar">${p.name[0]}</div><div class="info"><div class="name">${p.name}</div><div class="meta">🚗 ${p.plate} · 📍 ${p.area}</div></div></div>`).join('')}
+      if(dn.length>0){html+='<div style="font-size:12px;color:var(--text2);margin:10px 0 4px">🎉 已抽奖</div>'+dn.map(p=>`<div class="pcard drawed"><div class="avatar">${p.name[0]}</div><div class="info"><div class="name">${p.name}</div><div class="meta">🚗 ${p.plate} · 📍 ${p.area}</div>${p.prize?`<div class="prize-win">🎁 ${p.prize}</div>`:''}</div><span class="status done">🎉</span></div>`).join('')}
+      pEl.innerHTML=html;
+    }
+    
+    document.getElementById('resultCount').textContent=wr.length+' 条';
+    const rEl=document.getElementById('resultList');
+    if(wr.length===0){rEl.innerHTML='<div class="empty-hint">暂无抽奖结果</div>'}
+    else{rEl.innerHTML=wr.map((w,i)=>`<div class="result-item"><div class="idx">${['🥇','🥈','🥉','🎁','🎁','🎁','🎁','🎁'][i]||'🎁'}</div><div class="info"><div class="name">${w.name}</div><div class="meta">🚗 ${w.plate} · 📍 ${w.area}</div></div><span class="prize-tag">${w.prize}</span><span class="time">${fm(w.time)}</span></div>`).join('')}
+  }catch(e){}
+}
+
+function fm(ts){const d=new Date(ts);return `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+
+// ========== 管理操作 ==========
+async function clearAll(){
+  if(!confirm('⚠️ 将删除所有参与者和中奖结果，不可恢复！'))return;
+  if(!confirm('再次确认？'))return;
+  try{
+    const r=await fetch(API_BASE+'/api/clear',{method:'POST',headers});
+    const res=await r.json();
+    if(res.success){loadAdminData();toast('已清空','success')}
+  }catch(e){toast('网络错误','error')}
+}
+
+// 导出
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  window.open(API_BASE+'/api/export?token='+ADMIN_TOKEN,'_blank');
+});
+
+// ========== 预设 ==========
+document.querySelectorAll('[data-preset]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const k=btn.dataset.preset;
+    if(k==='default') probItems=[{name:'🏆 一等奖',weight:5},{name:'🥈 二等奖',weight:10},{name:'🥉 三等奖',weight:20},{name:'🎁 幸运奖',weight:30},{name:'😅 谢谢参与',weight:35}];
+    else if(k==='uneven') probItems=[{name:'🏆 一等奖',weight:2},{name:'🥈 二等奖',weight:5},{name:'🥉 三等奖',weight:8},{name:'🎁 幸运奖',weight:15},{name:'💰 现金红包',weight:20},{name:'😅 谢谢参与',weight:50}];
+    else if(k==='gift') probItems=[{name:'📱 手机',weight:1},{name:'🎧 耳机',weight:5},{name:'🧧 红包200',weight:8},{name:'🧧 红包100',weight:15},{name:'🎁 大礼包',weight:20},{name:'😅 谢谢参与',weight:51}];
+    else if(k==='clear') probItems=[];
+    renderProbEditor();
+  });
+});
+
+// ========== 事件 ==========
+document.getElementById('addProbBtn').addEventListener('click',()=>{const i=document.getElementById('addProbInput');const v=i.value.trim();if(!v||probItems.length>=16)return;probItems.push({name:v,weight:10});i.value='';renderProbEditor()});
+document.getElementById('addProbInput').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('addProbBtn').click()});
+document.getElementById('savePrizeBtn').addEventListener('click',savePrizes);
+document.getElementById('clearAllBtn').addEventListener('click',clearAll);
+
+// Tab 切换
+document.querySelectorAll('.tab').forEach(tab=>{tab.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));tab.classList.add('active');document.getElementById('panel'+tab.dataset.tab.charAt(0).toUpperCase()+tab.dataset.tab.slice(1)).classList.add('show')})});
+
+// ========== 工具 ==========
+function toast(msg,type){const tc=document.getElementById('toastContainer');const el=document.createElement('div');el.className='toast '+type;el.textContent=msg;tc.appendChild(el);setTimeout(()=>el.remove(),2500)}
+
+// ========== 初始化 ==========
+loadPrizes();
+loadAdminData();
+setInterval(loadAdminData, 5000);
+</script>
+</body>
+</html>
